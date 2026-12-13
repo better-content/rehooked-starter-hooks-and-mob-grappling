@@ -66,11 +66,14 @@ final class IntroHookContentResourceTest {
             final JsonObject model = JsonParser.parseString(Files.readString(modelPath)).getAsJsonObject();
             assertEquals("minecraft:item/generated", model.get("parent").getAsString());
             final String sprite = model.getAsJsonObject("textures").get("layer0").getAsString();
-            assertTrue(sprite.startsWith("rehooked:item/"),
-                    "model must use a pinned ReHooked item sprite for " + profile.itemId());
+            assertEquals("better_rehooked_grappling:item/" + profile.itemId(), sprite);
             final String spriteResource = "/assets/" + sprite.replace(":", "/textures/") + ".png";
-            assertNotNull(IntroHookContentResourceTest.class.getResource(spriteResource),
-                    "pinned ReHooked sprite is missing for " + profile.itemId());
+            final var resource = IntroHookContentResourceTest.class.getResource(spriteResource);
+            assertNotNull(resource, "missing sprite for " + profile.itemId());
+            final var icon = javax.imageio.ImageIO.read(resource);
+            assertEquals(16, icon.getWidth());
+            assertEquals(16, icon.getHeight());
+            assertTrue(icon.getColorModel().hasAlpha());
             assertTrue(translations.has("item.better_rehooked_grappling." + profile.itemId()),
                     "missing translation for " + profile.itemId());
         }
