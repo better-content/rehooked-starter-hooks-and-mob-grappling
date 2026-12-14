@@ -37,7 +37,7 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
             throw new GradleException('Configured native RunConfig/setup directory mismatch')
         ensureNativeProperties(nativeDirectory)
         if (project.name == 'better-rehooked-grappling') {
-            // DT 1.4.10 ships an invalid optional guide recipe (an empty conditional entry).
+            // DT 1.4.11 ships an invalid optional guide recipe (an empty conditional entry).
             // Override only in this disposable world; the hook/leaf blocks and error gate stay real.
             project.copy {
                 from('gradle/gametest-dt-leaves-datapack')

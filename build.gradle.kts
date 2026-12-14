@@ -52,7 +52,7 @@ dependencies {
     compileOnly(fg.deobf("curse.maven:rehooked-1096531:6341096"))
     runtimeOnly(fg.deobf("curse.maven:rehooked-1096531:6341096"))
     // Dev/GameTest runtime only: validate hooks against the pack's pinned projectile-passable leaves.
-    runtimeOnly(fg.deobf("curse.maven:dynamic-trees-252818:7502488"))
+    runtimeOnly(fg.deobf("curse.maven:dynamic-trees-252818:8227003"))
     compileOnly(fg.deobf("curse.maven:curios-api-309927:6418456"))
     runtimeOnly(fg.deobf("curse.maven:curios-api-309927:6418456"))
     annotationProcessor("org.spongepowered:mixin:0.8.5:processor")
