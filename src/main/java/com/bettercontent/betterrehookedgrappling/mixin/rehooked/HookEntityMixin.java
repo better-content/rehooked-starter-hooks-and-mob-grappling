@@ -66,7 +66,9 @@ public abstract class HookEntityMixin extends Projectile implements RehookedMobT
         super(type, level);
     }
 
-    @Inject(method = "defineSynchedData", at = @At("RETURN"))
+    // This mixin is not remapped. Match both Mojmap (GameTests) and Forge SRG (pack)
+    // so receiving hooks already have the target slots before the first data packet.
+    @Inject(method = {"defineSynchedData()V", "m_8097_()V"}, at = @At("RETURN"), require = 1, allow = 1)
     private void betterContent$defineMobTarget(final CallbackInfo ci) {
         entityData.define(BETTER_CONTENT_MOB_TARGET, -1);
         entityData.define(BETTER_CONTENT_BOAT_TARGET, -1);

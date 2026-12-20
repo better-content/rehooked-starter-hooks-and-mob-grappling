@@ -4,7 +4,6 @@ import com.bettercontent.betterrehookedgrappling.ModMain;
 import com.oe.rehooked.data.HookData;
 import com.oe.rehooked.data.HookRegistry;
 import com.oe.rehooked.item.hook.HookItem;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -50,7 +49,8 @@ public final class IntroHookContent {
                         profile.pullSpeed(),
                         false,
                         new ResourceLocation("rehooked", "textures/entity/hook/wood/wood.png"),
-                        () -> ParticleTypes.CRIT,
+                        // ReHooked draws a physical chain only when the particle supplier returns null.
+                        () -> null,
                         1,
                         2,
                         0.1D,

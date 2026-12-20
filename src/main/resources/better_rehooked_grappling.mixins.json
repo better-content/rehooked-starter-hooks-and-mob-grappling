@@ -8,7 +8,11 @@
     "rehooked.HookEntityMixin",
     "rehooked.SPlayerHookHandlerMixin"
   ],
-  "client": [],
+  "client": [
+    "rehooked.CPlayerHookHandlerMixin",
+    "rehooked.HookEntityRendererMixin",
+    "rehooked.HookTrailMixin"
+  ],
   "required": false,
   "minVersion": "0.8",
   "compatibilityLevel": "JAVA_17",

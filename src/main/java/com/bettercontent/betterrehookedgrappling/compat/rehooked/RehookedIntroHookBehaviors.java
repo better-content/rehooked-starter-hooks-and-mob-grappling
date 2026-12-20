@@ -1,5 +1,6 @@
 package com.bettercontent.betterrehookedgrappling.compat.rehooked;
 
+import com.oe.rehooked.handlers.hook.def.ICommonPlayerHookHandler;
 import com.oe.rehooked.handlers.hook.server.SPlayerHookHandler;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
@@ -7,12 +8,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.phys.Vec3;
 
-/** Small server-side behavior adapters for Better Content's introductory hook variants. */
+/** Behavior adapters for Better Content's introductory hook variants. */
 public final class RehookedIntroHookBehaviors {
     private RehookedIntroHookBehaviors() {
     }
 
-    public static void applyRatchetCadence(final SPlayerHookHandler handler, final long activePullTick) {
+    public static void applyRatchetCadence(final ICommonPlayerHookHandler handler, final long activePullTick) {
         if (handler.countPulling() == 0
                 || handler.getHookData().map(data -> !"ratchet_reel".equals(data.type())).orElse(true)) {
             return;
@@ -22,7 +23,7 @@ public final class RehookedIntroHookBehaviors {
         }
     }
 
-    public static void applyClimbingVineLoss(final SPlayerHookHandler handler) {
+    public static void applyClimbingVineLoss(final ICommonPlayerHookHandler handler) {
         if (handler.countPulling() == 0
                 || handler.getHookData().map(data -> !"climbing_vine".equals(data.type())).orElse(true)) {
             return;
@@ -73,7 +74,7 @@ public final class RehookedIntroHookBehaviors {
         }
     }
 
-    public static void applySoapGuidance(final SPlayerHookHandler handler) {
+    public static void applySoapGuidance(final ICommonPlayerHookHandler handler) {
         if (handler.countPulling() == 0
                 || handler.getHookData().map(data -> !"soap_on_a_rope".equals(data.type())).orElse(true)) {
             return;

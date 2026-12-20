@@ -17,7 +17,7 @@ public abstract class SPlayerHookHandlerMixin {
     @Inject(method = "update", at = @At("RETURN"))
     private void betterContent$applyMobTug(final CallbackInfo ci) {
         final SPlayerHookHandler handler = (SPlayerHookHandler) (Object) this;
-        RehookedMobGrappling.updateServerHandler(handler);
+        RehookedMobGrappling.updateMobPull(handler);
         RehookedIntroHookBehaviors.applyClimbingVineLoss(handler);
         RehookedIntroHookBehaviors.applyGaffBoarding(handler);
         RehookedIntroHookBehaviors.applySoapGuidance(handler);

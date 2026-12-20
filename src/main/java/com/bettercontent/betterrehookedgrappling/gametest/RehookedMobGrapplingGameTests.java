@@ -1,6 +1,7 @@
 package com.bettercontent.betterrehookedgrappling.gametest;
 
 import com.bettercontent.betterrehookedgrappling.ModMain;
+import com.bettercontent.betterrehookedgrappling.compat.rehooked.IntroHookContent;
 import com.bettercontent.betterrehookedgrappling.compat.rehooked.RehookedMobGrappling;
 import com.bettercontent.betterrehookedgrappling.compat.rehooked.RehookedMobTarget;
 import com.oe.rehooked.entities.ReHookedEntities;
@@ -22,6 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.block.Block;
@@ -66,6 +68,39 @@ public final class RehookedMobGrapplingGameTests {
         final RehookedMobTarget target = (RehookedMobTarget) hook;
         if (target.betterContent$getMobTargetId() != -1) {
             helper.fail("A newly constructed hook must start without a mob grapple target");
+            return;
+        }
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = ModMain.MOD_ID, template = "empty", timeoutTicks = 100)
+    public static void freshReceivingHookTracksMobAttachmentAndRelease(final GameTestHelper helper) {
+        final TestShot shot = createShot(helper, 4.5D, 7, false);
+        final HookEntity receiver = new HookEntity(ReHookedEntities.HOOK_PROJECTILE.get(), helper.getLevel());
+        final RehookedMobTarget target = (RehookedMobTarget) receiver;
+        // Never call the receiver's target setter: lazy server-side registration can hide a missing slot.
+        shot.hook().tick();
+        final var attached = shot.hook().getEntityData().packDirty();
+        if (attached == null) {
+            helper.fail("Mob impact produced no synchronized data");
+            return;
+        }
+        receiver.getEntityData().assignValues(attached);
+        if (receiver.getState() != HookEntity.State.PULLING
+                || target.betterContent$getMobTarget().orElse(null) != shot.mob()) {
+            helper.fail("Fresh receiving hook did not resolve the synchronized mob");
+            return;
+        }
+        shot.mob().discard();
+        shot.hook().tick();
+        final var released = shot.hook().getEntityData().packDirty();
+        if (released == null) {
+            helper.fail("Target removal produced no synchronized data");
+            return;
+        }
+        receiver.getEntityData().assignValues(released);
+        if (receiver.getState() != HookEntity.State.RETRACTING || target.betterContent$getMobTargetId() != -1) {
+            helper.fail("Receiving hook retained stale attachment after target removal");
             return;
         }
         helper.succeed();
@@ -209,12 +244,93 @@ public final class RehookedMobGrapplingGameTests {
         });
     }
 
-    private static TestShot createShot(
-            final GameTestHelper helper,
-            final double mobRelativeX,
-            final int wallRelativeX,
-            final boolean solidWall
-    ) {
+    @GameTest(templateNamespace = ModMain.MOD_ID, template = "empty", timeoutTicks = 100)
+    public static void firedBlockAndTacklePullsBothEnds(final GameTestHelper helper) {
+        checkStarterPull(helper, "block_and_tackle");
+    }
+
+    @GameTest(templateNamespace = ModMain.MOD_ID, template = "empty", timeoutTicks = 100)
+    public static void firedClimbingVinePullsBothEnds(final GameTestHelper helper) {
+        checkStarterPull(helper, "climbing_vine");
+    }
+
+    @GameTest(templateNamespace = ModMain.MOD_ID, template = "empty", timeoutTicks = 100)
+    public static void firedRatchetReelPullsBothEnds(final GameTestHelper helper) {
+        checkStarterPull(helper, "ratchet_reel");
+    }
+
+    @GameTest(templateNamespace = ModMain.MOD_ID, template = "empty", timeoutTicks = 100)
+    public static void firedSoapPullsBothEnds(final GameTestHelper helper) {
+        checkStarterPull(helper, "soap_on_a_rope");
+    }
+
+    @GameTest(templateNamespace = ModMain.MOD_ID, template = "empty", timeoutTicks = 100)
+    public static void firedGrapnelBundlePullsBothEnds(final GameTestHelper helper) {
+        checkStarterPull(helper, "grapnel_bundle");
+    }
+
+    @GameTest(templateNamespace = ModMain.MOD_ID, template = "empty", timeoutTicks = 100)
+    public static void firedAnglersGaffPullsBothEnds(final GameTestHelper helper) {
+        checkStarterPull(helper, "anglers_gaff");
+    }
+
+    private static void checkStarterPull(final GameTestHelper helper, final String itemId) {
+        final ServerPlayer owner = createOwner(helper);
+        owner.setNoGravity(true);
+        final Zombie mob = EntityType.ZOMBIE.create(helper.getLevel());
+        if (mob == null) throw new IllegalStateException("Unable to create target");
+        mob.removeAllGoals(goal -> true);
+        mob.targetSelector.removeAllGoals(goal -> true);
+        mob.setNoGravity(true);
+        mob.setPos(owner.position().add(4.0D, 0.0D, 0.0D));
+        helper.getLevel().addFreshEntity(mob);
+        final double startX = mob.getX();
+        final double ownerStartX = owner.getX();
+        CuriosApi.getCuriosInventory(owner).resolve().orElseThrow()
+                .getStacksHandler("hook").orElseThrow().getStacks()
+                .setStackInSlot(0, IntroHookContent.item(itemId).get().getDefaultInstance());
+        final IServerPlayerHookHandler handler = IServerPlayerHookHandler.FromPlayer(owner).resolve().orElseThrow();
+        handler.setOwner(owner);
+        handler.shootFromRotation(0.0F, -90.0F);
+        final HookEntity hook = handler.getHooks().iterator().next();
+        if (!itemId.equals(hook.getHookType())) {
+            helper.fail("Requested " + itemId + " but fired " + hook.getHookType());
+            return;
+        }
+        final double maxSpeed = handler.getHookData().orElseThrow().pullSpeed() / 20.0D;
+        // No connected client: consume only the native handler's motion through vanilla collision
+        // movement. World ticks alone advance the projectile and zombie. This is not client proof.
+        helper.onEachTick(() -> {
+            handler.update();
+            if (handler.shouldMoveThisTick()) {
+                final Vec3 motion = handler.getDeltaVThisTick();
+                if (motion.length() > maxSpeed + 1.0E-6D || motion.x < 0.0D) {
+                    helper.fail(itemId + " invalid pull: " + motion);
+                    return;
+                }
+                owner.setDeltaMovement(motion);
+                owner.move(MoverType.SELF, motion);
+            }
+            handler.storeLastPlayerPosition();
+        });
+        helper.runAfterDelay(20, () -> {
+            final Vec3 pull = handler.getDeltaVThisTick();
+            if (hook.getState() != HookEntity.State.PULLING
+                    || ((RehookedMobTarget) hook).betterContent$getMobTargetId() != mob.getId()) {
+                helper.fail(itemId + " did not attach to the zombie: " + hook.getState());
+            } else if (startX - mob.getX() < 0.25D || mob.getDeltaMovement().x >= 0.0D
+                    || owner.getX() - ownerStartX < 0.25D || !handler.shouldMoveThisTick() || pull == null
+                    || (!"ratchet_reel".equals(itemId) && pull.x <= 0.01D) || pull.length() > maxSpeed) {
+                helper.fail(itemId + " expected opposing pulls; player=" + pull
+                        + ", player displacement=" + (owner.getX() - ownerStartX) + ", zombie=" + mob.getDeltaMovement()
+                        + ", zombie displacement=" + (startX - mob.getX()));
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    private static ServerPlayer createOwner(final GameTestHelper helper) {
         final ServerLevel level = helper.getLevel();
         final ServerPlayer owner = new ServerPlayer(level.getServer(), level,
                 new GameProfile(UUID.randomUUID(), "test-hook-owner"));
@@ -224,7 +340,17 @@ public final class RehookedMobGrapplingGameTests {
         final Vec3 ownerPosition = Vec3.atCenterOf(helper.absolutePos(new BlockPos(1, 2, 1)));
         owner.setPos(ownerPosition.x, ownerPosition.y, ownerPosition.z);
         level.addFreshEntity(owner);
+        return owner;
+    }
 
+    private static TestShot createShot(
+            final GameTestHelper helper,
+            final double mobRelativeX,
+            final int wallRelativeX,
+            final boolean solidWall
+    ) {
+        final ServerLevel level = helper.getLevel();
+        final ServerPlayer owner = createOwner(helper);
         final Zombie mob = EntityType.ZOMBIE.create(level);
         if (mob == null) {
             throw new IllegalStateException("Unable to create zombie grapple target");

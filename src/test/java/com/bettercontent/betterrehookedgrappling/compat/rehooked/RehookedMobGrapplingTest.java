@@ -1,12 +1,26 @@
 package com.bettercontent.betterrehookedgrappling.compat.rehooked;
 
+import com.bettercontent.betterrehookedgrappling.mixin.rehooked.HookEntityMixin;
+import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class RehookedMobGrapplingTest {
     private static final double EPSILON = 1.0E-9D;
+
+    @Test
+    void targetRegistrationAlsoMatchesForgeRuntimeName() throws ReflectiveOperationException {
+        // The development GameTest only exercises Mojmap; ReHooked 6341096 ships SRG names.
+        final Inject injection = HookEntityMixin.class
+                .getDeclaredMethod("betterContent$defineMobTarget", CallbackInfo.class)
+                .getAnnotation(Inject.class);
+        assertTrue(List.of(injection.method()).contains("m_8097_()V"));
+        assertEquals(1, injection.require());
+    }
 
     @Test
     void equalWeightsSplitPullEvenly() {

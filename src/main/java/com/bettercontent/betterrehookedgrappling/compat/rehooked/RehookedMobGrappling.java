@@ -3,7 +3,8 @@ package com.bettercontent.betterrehookedgrappling.compat.rehooked;
 import com.bettercontent.betterrehookedgrappling.config.ReHookedConfig;
 import com.oe.rehooked.data.HookData;
 import com.oe.rehooked.entities.hook.HookEntity;
-import com.oe.rehooked.handlers.hook.server.SPlayerHookHandler;
+import com.oe.rehooked.handlers.hook.def.ICommonPlayerHookHandler;
+import com.oe.rehooked.utils.PositionHelper;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -74,14 +75,15 @@ public final class RehookedMobGrappling {
         return new PullShares(safeMobWeight / total, safePlayerWeight / total);
     }
 
-    public static void updateServerHandler(final SPlayerHookHandler handler) {
-        if (!ReHookedConfig.rehookedMobGrappling()) {
+    public static void updateMobPull(final ICommonPlayerHookHandler handler) {
+        if (handler.getHooks().isEmpty() || !ReHookedConfig.rehookedMobGrappling()) {
             return;
         }
         handler.getOwner().ifPresent(owner -> handler.getHookData().ifPresent(data -> {
             final Map<Integer, Mob> uniqueTargets = new LinkedHashMap<>();
             double playerStrength = 0.0D;
             int pullingHookCount = 0;
+            int mobHookCount = 0;
             final double playerWeight = effectiveWeight(owner);
 
             for (HookEntity hook : handler.getHooks()) {
@@ -99,6 +101,7 @@ public final class RehookedMobGrappling {
                     continue;
                 }
                 final Mob mob = target.get();
+                mobHookCount++;
                 uniqueTargets.putIfAbsent(mob.getId(), mob);
                 playerStrength += pullShares(playerWeight, effectiveWeight(mob)).playerShare();
             }
@@ -108,9 +111,23 @@ public final class RehookedMobGrappling {
             }
             final Vec3 nativePlayerMotion = handler.getDeltaVThisTick();
             if (nativePlayerMotion != null) {
-                handler.setDeltaVThisTick(nativePlayerMotion.scale(playerStrength / pullingHookCount));
+                Vec3 motion = nativePlayerMotion;
+                // ReHooked checks its settling threshold AFTER capping speed. Slow hooks
+                // therefore get zero even at full extension. Check distance before capping.
+                final double speed = data.pullSpeed() / 20.0D;
+                if (motion.lengthSqr() == 0.0D && !data.isCreative() && speed > 0.0D
+                        && speed < ICommonPlayerHookHandler.THRESHOLD && pullingHookCount == mobHookCount) {
+                    final Vec3 towardHooks = handler.getPullCenter().subtract(PositionHelper.getWaistPosition(owner));
+                    final Vec3 clear = handler.reduceCollisions(towardHooks);
+                    if (clear != null && clear.length() >= ICommonPlayerHookHandler.THRESHOLD) {
+                        motion = clear.normalize().scale(speed);
+                    }
+                }
+                handler.setDeltaVThisTick(motion.scale(playerStrength / pullingHookCount));
             }
-            uniqueTargets.values().forEach(mob -> pullMob(owner, mob, data, playerWeight));
+            if (!owner.level().isClientSide()) {
+                uniqueTargets.values().forEach(mob -> pullMob(owner, mob, data, playerWeight));
+            }
         }));
     }
 
