@@ -19,12 +19,15 @@ public record IntroHookProfile(
     public static final float IRON_TRAVEL_SPEED = 24.0F;
     public static final float IRON_PULL_SPEED = 12.0F;
 
+    // ReHooked 1.8.3 zeroes ordinary block pulls below 0.2 blocks/tick after capping speed.
+    private static final float SLOW_PULL_SPEED = 4.5F;
+
     public static final List<IntroHookProfile> ALL = List.of(
             new IntroHookProfile("soap_on_a_rope", "soap_on_a_rope", 1, 16.0F, 12.0F, 4.0F),
-            new IntroHookProfile("block_and_tackle", "block_and_tackle", 2, 16.0F, 8.0F, 3.0F),
+            new IntroHookProfile("block_and_tackle", "block_and_tackle", 2, 16.0F, 8.0F, SLOW_PULL_SPEED),
             new IntroHookProfile("grapnel_bundle", "grapnel_bundle", 2, 16.0F, 10.0F, 4.0F),
-            new IntroHookProfile("climbing_vine", "climbing_vine", 1, 12.0F, 8.0F, 3.0F),
-            new IntroHookProfile("ratchet_reel", "ratchet_reel", 1, 16.0F, 8.0F, 3.0F),
+            new IntroHookProfile("climbing_vine", "climbing_vine", 1, 12.0F, 8.0F, SLOW_PULL_SPEED),
+            new IntroHookProfile("ratchet_reel", "ratchet_reel", 1, 16.0F, 8.0F, SLOW_PULL_SPEED),
             new IntroHookProfile("anglers_gaff", "anglers_gaff", 1, 12.0F, 10.0F, 4.0F)
     );
 

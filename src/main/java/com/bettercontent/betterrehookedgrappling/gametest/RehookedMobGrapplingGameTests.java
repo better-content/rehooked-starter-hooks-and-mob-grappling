@@ -274,6 +274,42 @@ public final class RehookedMobGrapplingGameTests {
         checkStarterPull(helper, "anglers_gaff");
     }
 
+    @GameTest(templateNamespace = ModMain.MOD_ID, template = "empty", timeoutTicks = 100)
+    public static void tacklePullsTowardWallWithOneThenTwoAnchors(final GameTestHelper helper) {
+        final ServerPlayer owner = createOwner(helper);
+        owner.setNoGravity(true);
+        CuriosApi.getCuriosInventory(owner).resolve().orElseThrow()
+                .getStacksHandler("hook").orElseThrow().getStacks()
+                .setStackInSlot(0, IntroHookContent.item("block_and_tackle").get().getDefaultInstance());
+        final IServerPlayerHookHandler handler = IServerPlayerHookHandler.FromPlayer(owner).resolve().orElseThrow();
+        handler.setOwner(owner);
+        helper.setBlock(new BlockPos(6, 3, 1), Blocks.STONE);
+        helper.setBlock(new BlockPos(6, 4, 1), Blocks.STONE);
+        handler.shootFromRotation(0.0F, -90.0F);
+        helper.runAtTickTime(20, () -> {
+            checkWallPull(helper, owner, handler, 1);
+            handler.shootFromRotation(0.0F, -90.0F);
+        });
+        helper.runAtTickTime(40, () -> {
+            checkWallPull(helper, owner, handler, 2);
+            helper.succeed();
+        });
+    }
+
+    private static void checkWallPull(final GameTestHelper helper, final ServerPlayer owner,
+                                      final IServerPlayerHookHandler handler, final int anchors) {
+        handler.update();
+        if (handler.countPulling() != anchors || !handler.shouldMoveThisTick()) {
+            helper.fail("Expected " + anchors + " pulling wall anchors, got " + handler.countPulling());
+            return;
+        }
+        final double before = owner.getX();
+        owner.move(MoverType.SELF, handler.getDeltaVThisTick());
+        if (owner.getX() - before < 0.19D) {
+            helper.fail("No forward wall pull with " + anchors + " anchors: " + handler.getDeltaVThisTick());
+        }
+    }
+
     private static void checkStarterPull(final GameTestHelper helper, final String itemId) {
         final ServerPlayer owner = createOwner(helper);
         owner.setNoGravity(true);

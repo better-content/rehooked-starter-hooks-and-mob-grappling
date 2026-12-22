@@ -22,6 +22,13 @@ class IntroHookProfileTest {
     }
 
     @Test
+    void blockPullsReachRehookedMovementThreshold() {
+        for (IntroHookProfile profile : IntroHookProfile.ALL) {
+            assertTrue(profile.pullSpeed() / 20.0F >= 0.2D, profile.itemId());
+        }
+    }
+
+    @Test
     void profilesUseDistinctOrdinaryHookLimitsAndDoNotGrantExtraPullPower() {
         final Set<String> profiles = new HashSet<>(IntroHookProfile.ALL.stream()
                 .map(profile -> profile.count() + ":" + profile.range() + ":" + profile.travelSpeed() + ":" + profile.pullSpeed())
