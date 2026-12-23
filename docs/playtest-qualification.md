@@ -1,4 +1,4 @@
-# Better Rehooked Grappling — playtest qualification inventory
+# ReHooked: Starter Hooks & Mob Grappling — playtest qualification inventory
 
 **Authoring only; no checks were run for this inventory.** Source inspected at `a969e43`; this is not evidence that a build-69 pack jar contains this commit or that any test passed. Verify the immutable candidate's mod jar/source provenance and both client/server mod lists before using pack results. Build-69 is an inventory reference, not authorization to execute or ship it.
 
