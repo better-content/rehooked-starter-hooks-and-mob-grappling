@@ -1,0 +1,7 @@
+{
+  "textures": {"surface": "starter_hooks:item/grapple/anglers_gaff", "particle": "#surface"},
+  "elements": [
+    {"name":"Monofilament","from":[7.74,0,7.74],"to":[8.26,16,8.26],"faces":{"north":{"uv":[12,8,16,12],"texture":"#surface"},"south":{"uv":[12,8,16,12],"texture":"#surface"},"east":{"uv":[12,8,16,12],"texture":"#surface"},"west":{"uv":[12,8,16,12],"texture":"#surface"},"up":{"uv":[12,8,16,12],"texture":"#surface"},"down":{"uv":[12,8,16,12],"texture":"#surface"}}},
+    {"name":"Highlight","from":[7.73,5,7.73],"to":[8.27,8,8.27],"faces":{"north":{"uv":[0,12,4,16],"texture":"#surface"},"south":{"uv":[0,12,4,16],"texture":"#surface"},"east":{"uv":[0,12,4,16],"texture":"#surface"},"west":{"uv":[0,12,4,16],"texture":"#surface"},"up":{"uv":[0,12,4,16],"texture":"#surface"},"down":{"uv":[0,12,4,16],"texture":"#surface"}}}
+  ]
+}

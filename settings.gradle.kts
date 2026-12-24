@@ -7,4 +7,4 @@ pluginManagement {
     }
 }
 
-rootProject.name = "better-rehooked-grappling"
+rootProject.name = "rehooked-starter-hooks-and-mob-grappling"
